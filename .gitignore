@@ -19,3 +19,8 @@ scripts/smoke_*.py
 mcp-publisher.exe
 mcp-publisher.tar.gz
 *.whl
+uv.lock
+
+## LLM
+.qoder
+.claude

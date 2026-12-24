@@ -97,10 +97,13 @@ Login JWTs expire in ~7 days — do not rely on them alone.
 This repo ships a read-only agent Skill (`skills/contextdong-yapi-api/SKILL.md`) that guides agents on using the MCP tools properly (query workflow, read-only boundaries, YApi host safety checks). Install it from the repo URL via [vercel-labs/skills](https://github.com/vercel-labs/skills):
 
 ```bash
-npx skills add ContextDong/Yapi-Mcp
+# Temporary fork branch install until the upstream PR is merged
+npx skills add https://github.com/hytor-yang/Yapi-Mcp/tree/tmp-skill-install
 # or pick the skill and target agent explicitly
-npx skills add ContextDong/Yapi-Mcp --skill contextdong-yapi-api -a <agent>
+npx skills add https://github.com/hytor-yang/Yapi-Mcp/tree/tmp-skill-install --skill contextdong-yapi-api -a <agent>
 ```
+
+> This branch is only for temporary installation before the upstream merge; afterwards use `npx skills add ContextDong/Yapi-Mcp`.
 
 Note: installing the Skill and configuring the MCP server are two independent steps — `npx skills add` only installs instruction files and does not configure the MCP server. Set up the MCP as shown in "Quick install" first.
 

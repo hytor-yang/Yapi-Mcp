@@ -146,10 +146,13 @@ cp .yapi-mcp.example.json .yapi-mcp.json
 仓库自带面向 Agent 的只读 Skill（`skills/contextdong-yapi-api/SKILL.md`），指导 Agent 规范使用上述 MCP 工具（查询流程、只读边界、YApi 主机安全核对）。通过 [vercel-labs/skills](https://github.com/vercel-labs/skills) 按仓库地址安装：
 
 ```bash
-npx skills add ContextDong/Yapi-Mcp
+# 上游合并前，临时使用 fork 分支地址安装
+npx skills add https://github.com/hytor-yang/Yapi-Mcp/tree/tmp-skill-install
 # 或显式指定 Skill 与目标 Agent
-npx skills add ContextDong/Yapi-Mcp --skill contextdong-yapi-api -a <agent>
+npx skills add https://github.com/hytor-yang/Yapi-Mcp/tree/tmp-skill-install --skill contextdong-yapi-api -a <agent>
 ```
+
+> 该分支仅用于合并回上游前的临时安装；合并后请改用 `npx skills add ContextDong/Yapi-Mcp`。
 
 注意：Skill 安装与 MCP 配置是两步、相互独立——`npx skills add` 只安装指令文件，不会配置 MCP server。请先按「快速接入」配好 MCP，再安装 Skill。
 

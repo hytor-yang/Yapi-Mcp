@@ -89,7 +89,7 @@ yapi_parse_url(url="用户提供的 YApi 页面 URL")
 - 如果主机不一致，不要把当前 MCP 的凭证用于该 URL；向用户确认是否为另一个可信 YApi 实例，并要求使用针对该实例配置的 MCP 连接。
 - 当前部署通常是单实例 + token 池：同一 MCP 按 `project_id` 自动选择池中对应项目的 open token，多项目查询无需切换实例或凭证。
 - 若环境中确实存在多个 ContextDong YApi MCP 实例（例如某项目使用独立凭证），应选择与该项目凭证对应的 MCP 实例；不要通过 `yapi_configure` 临时切换 Token。
-- 完成主机核对后，优先将解析得到的数字 ID 传给 `yapi_get_interface(interface_id=...)` 或 `yapi_list_interfaces(project_id=...)`，不要在后续调用中重复传入不必要的 URL。
+- 完成主机核对后，优先将解析得到的数字 ID 传给 `yapi_get_interface(interface_id=..., project_id=...)` 或 `yapi_list_interfaces(project_id=...)`，不要在后续调用中重复传入不必要的 URL（token 池按 `project_id` 选择凭证：`yapi_get_interface` 必须带 `project_id` 或 `url`，只传 `interface_id` 会因无法定位项目而报缺少凭证）。
 - 这是必要的凭证保护：ContextDong 的客户端会从传入 URL 提取目标主机，同时沿用当前配置的认证信息。因此，绝不能对未经核对的 URL 直接调用带 `url` 参数的查询工具。
 
 如果解析结果包含 `interface_id`，直接进入“获取接口详情”。如果只有 `project_id`，进入项目内检索。
@@ -176,10 +176,10 @@ ContextDong 没有全局项目/分组枚举工具。不要把 `yapi_get_project`
 已取得接口 ID 后，调用：
 
 ```text
-yapi_get_interface(interface_id=456)
+yapi_get_interface(interface_id=456, project_id=123)
 ```
 
-如果只有经过验证的 YApi 接口详情 URL，也可调用 `yapi_get_interface(url=...)`；通常优先使用 `interface_id`，并依赖当前 MCP 配置的 `YAPI_BASE_URL`。
+`project_id` 用于 token 池选择该项目凭证；也可改用经过验证的详情 URL：`yapi_get_interface(url=...)`。只传 `interface_id` 在 token 池模式下无法定位项目，会报缺少凭证。
 
 **先获取完整接口定义，再开始实现代码。** 不要仅凭接口列表摘要生成请求代码。
 

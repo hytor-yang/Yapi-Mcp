@@ -378,17 +378,21 @@ def yapi_list_interfaces(
 @mcp.tool()
 def yapi_get_interface(
     interface_id: int | None = None,
+    project_id: int | None = None,
     url: str | None = None,
     base_url: str | None = None,
     token: str | None = None,
 ) -> str:
     """Get one interface's full JSON request/response definition for client codegen.
 
-    Prefer interface_id from yapi_list_interfaces, or a detail URL:
+    Pass interface_id together with project_id (needed for token-pool credential
+    lookup), or a detail URL:
     https://yapi.example.com/project/123/interface/api/456
     """
     try:
-        with open_client(url=url, base_url=base_url, token=token) as (client, parts):
+        with open_client(
+            url=url, base_url=base_url, token=token, project_id=project_id
+        ) as (client, parts):
             iid = interface_id or (parts.interface_id if parts else None)
             if iid is None:
                 raise YapiError("缺少 interface_id")
@@ -400,7 +404,10 @@ def yapi_get_interface(
                 }
             )
     except YapiError as exc:
-        return _dumps({"error": str(exc), "errcode": exc.errcode})
+        msg = str(exc)
+        if "缺少凭证" in msg and url is None and project_id is None:
+            msg += "；token 池模式下请同时传 project_id（或含 /project/{id} 的 url）以定位凭证"
+        return _dumps({"error": msg, "errcode": exc.errcode})
 
 
 @mcp.tool()

@@ -140,3 +140,59 @@ def test_from_mapping_normalizes_tokens(monkeypatch, tmp_path: Path):
     settings = load_settings()
     assert settings.tokens == {"12": "tok"}
     reset_runtime_settings()
+
+
+def test_pool_selects_token_by_explicit_project_id(monkeypatch, tmp_path: Path):
+    monkeypatch.chdir(tmp_path)
+    _clear_env(monkeypatch)
+    reset_runtime_settings()
+    _write_config(
+        tmp_path,
+        {
+            "base_url": "https://yapi.example.com",
+            "tokens": {"123": "pool-token-123"},
+        },
+    )
+
+    settings, parts = resolve_connection(project_id=123)
+    assert parts is None
+    assert settings.token == "pool-token-123"
+    reset_runtime_settings()
+
+
+def test_url_project_id_beats_explicit_project_id(monkeypatch, tmp_path: Path):
+    monkeypatch.chdir(tmp_path)
+    _clear_env(monkeypatch)
+    reset_runtime_settings()
+    _write_config(
+        tmp_path,
+        {
+            "base_url": "https://yapi.example.com",
+            "tokens": {"123": "tok-123", "456": "tok-456"},
+        },
+    )
+
+    settings, _ = resolve_connection(
+        url="https://yapi.example.com/project/123/interface/api/1", project_id=456
+    )
+    assert settings.token == "tok-123"
+    reset_runtime_settings()
+
+
+def test_url_without_project_id_falls_back_to_explicit(monkeypatch, tmp_path: Path):
+    monkeypatch.chdir(tmp_path)
+    _clear_env(monkeypatch)
+    reset_runtime_settings()
+    _write_config(
+        tmp_path,
+        {
+            "base_url": "https://yapi.example.com",
+            "tokens": {"123": "pool-token-123"},
+        },
+    )
+
+    settings, _ = resolve_connection(
+        url="https://yapi.example.com", project_id=123
+    )
+    assert settings.token == "pool-token-123"
+    reset_runtime_settings()

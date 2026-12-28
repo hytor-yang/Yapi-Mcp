@@ -111,15 +111,7 @@ class YapiClient:
         """Apply auth by priority: open token > cookie > session file > email/password."""
         settings = self.settings
 
-        # 1) Explicit raw Cookie header
-        if settings.cookie and not force_login:
-            self.auth_mode = "session"
-            self._http.cookies.clear()
-            self._http.headers["Cookie"] = settings.cookie
-            self.token = ""
-            return
-
-        # 2) Project open token or login JWT in YAPI_TOKEN
+        # 1) Project open token or login JWT (explicit token arg / token pool / YAPI_TOKEN)
         if self.token and not force_login:
             mode, detected_uid = detect_auth_mode(self.token)
             self.auth_mode = mode
@@ -130,6 +122,14 @@ class YapiClient:
                 self._http.cookies.set("_yapi_token", self.token)
                 if self.uid is not None:
                     self._http.cookies.set("_yapi_uid", str(self.uid))
+            return
+
+        # 2) Explicit raw Cookie header
+        if settings.cookie and not force_login:
+            self.auth_mode = "session"
+            self._http.cookies.clear()
+            self._http.headers["Cookie"] = settings.cookie
+            self.token = ""
             return
 
         # 3) Persisted session
@@ -298,6 +298,7 @@ def resolve_connection(
     uid: int | None = None,
     email: str | None = None,
     password: str | None = None,
+    project_id: int | None = None,
 ) -> tuple[YapiSettings, YapiUrlParts | None]:
     parts: YapiUrlParts | None = None
     url_base: str | None = None
@@ -315,13 +316,14 @@ def resolve_connection(
     if not settings.base_url and url_base:
         settings.base_url = url_base
     # Per-project token pool beats the generic token; an explicit token= call arg wins over both.
-    if (
-        token is None
-        and parts is not None
-        and parts.project_id is not None
-        and settings.tokens
-    ):
-        pooled = settings.tokens.get(str(parts.project_id))
+    # URL-derived project id takes precedence; explicit project_id covers id-only tool calls.
+    pool_pid = (
+        parts.project_id
+        if parts is not None and parts.project_id is not None
+        else project_id
+    )
+    if token is None and pool_pid is not None and settings.tokens:
+        pooled = settings.tokens.get(str(pool_pid))
         if pooled:
             settings.token = pooled
     return settings, parts
@@ -339,6 +341,7 @@ class ClientSession:
         uid: int | None = None,
         email: str | None = None,
         password: str | None = None,
+        project_id: int | None = None,
     ) -> None:
         settings, parts = resolve_connection(
             url=url,
@@ -347,6 +350,7 @@ class ClientSession:
             uid=uid,
             email=email,
             password=password,
+            project_id=project_id,
         )
         self.client = YapiClient(settings)
         self.parts = parts
@@ -366,6 +370,7 @@ def open_client(
     uid: int | None = None,
     email: str | None = None,
     password: str | None = None,
+    project_id: int | None = None,
 ) -> ClientSession:
     return ClientSession(
         url=url,
@@ -374,4 +379,5 @@ def open_client(
         uid=uid,
         email=email,
         password=password,
+        project_id=project_id,
     )

@@ -331,7 +331,7 @@ def yapi_get_project(
 ) -> str:
     """Get YApi project metadata (name, basepath, desc)."""
     try:
-        with open_client(url=url, base_url=base_url, token=token) as (client, parts):
+        with open_client(url=url, base_url=base_url, token=token, project_id=project_id) as (client, parts):
             pid = project_id or (parts.project_id if parts else None)
             data = client.get_project(pid)
             return _dumps({"base_url": client.base_url, "project": data})
@@ -355,7 +355,7 @@ def yapi_list_interfaces(
     or set project_id + base_url. Credentials via env / config / token arg.
     """
     try:
-        with open_client(url=url, base_url=base_url, token=token) as (client, parts):
+        with open_client(url=url, base_url=base_url, token=token, project_id=project_id) as (client, parts):
             pid = project_id or (parts.project_id if parts else None)
             if pid is None:
                 raise YapiError("缺少 project_id：请在 url 中包含 /project/{id} 或显式传入")
@@ -425,7 +425,7 @@ def yapi_export_catalog(
     also pull normalized request/response bodies (capped by limit).
     """
     try:
-        with open_client(url=url, base_url=base_url, token=token) as (client, parts):
+        with open_client(url=url, base_url=base_url, token=token, project_id=project_id) as (client, parts):
             pid = project_id or (parts.project_id if parts else None)
             if pid is None:
                 raise YapiError("缺少 project_id")
